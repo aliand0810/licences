@@ -22,7 +22,7 @@
       "onglets": null,
       "google": {
         "clientId": "531822941380-u6o0c9lsk4jsppau5mmrt1enst973r9d.apps.googleusercontent.com",
-        "em": "E1.WDhYeLos9sT5OCxo.nyamAvfrUj06we+Ius/NA+4As1sm5SnynN9ORhw474+9gg=="
+        "em": "E1.8qO1H4ncFgM4W61n.I9f3CkKEIEs11PAyl3tN/CGLZ5TR34OcxTbD9ReNZ8tHJg=="
       },
       "sav": {
         "on": false
@@ -149,7 +149,7 @@
         "a1ecac686dea2902cffcc53a": 1793593531496
       },
       "suivi": 1,
-      "em": "E1.wLnw6ZHig8Ho/DnY.LT43JXfn/GwEd7XRRkUT/Ge5wcHS+UiI1dqtb1tAF8hSLQ=="
+      "em": "E1.2nCzKcMauvxZsK+/.pzZmpI7jGMJFtF6WkQTonFmjQxV2MxCQsYm34kuwW5knqA=="
     },
     {
       "id": "4dd7a434fd4813907afaaab9fe377a11c09f02ec9317bdbefa5d9246d6ade619",
@@ -198,7 +198,7 @@
         }
       ],
       "suivi": 1,
-      "em": "E1.U2eEKRpYOncTk8C1.5528UZJt1TePZcdvbKYxOGIuLgUgGuCHtTopZ1N0A788UWkh"
+      "em": "E1.p0jCzZyoR2d2lohT.C4y5KVnejBB+pMtNjuy3XFo67YZyyJYeHo5BtrUWIXU5MJBu"
     },
     {
       "id": "e920618ab44fccf2e98f0e20f0a4e04c5de1abeab2f1f1a522bf11eaf42edd96",
@@ -217,7 +217,7 @@
       "google": null,
       "ongletsOff": null,
       "ongletsNoms": null,
-      "em": "E1.wknbWLZ+mrX7H3D/.eOBwdK0KdY+NVOXABlJQD1W6nKLImU63SYwfRV/512gASPol"
+      "em": "E1.2HpiT6uIuFQhNGcc.wLIdz5M1ahdgWSOkhZHoXCG1x+rLx9E4z2dtA3uEKPx6j/Em"
     },
     {
       "id": "e26c290ce3849e13dd8182d565d944e387c40123b964476fbd99ceff0d1fec79",
@@ -236,7 +236,7 @@
       "google": null,
       "ongletsOff": null,
       "ongletsNoms": null,
-      "em": "E1.+mj+XWPeqWMVWnrP.HHBKMZ7fdetgGhqGjprcBiKCE7uRaoYK8XGgEnFuW6jdbQMk5A=="
+      "em": "E1.d2n9VeOGlU4q0H7/.vym+iZGA8pCGjABJe8sKCXscxCS/CXWOjZMDPKiZNwpf2Zt+iA=="
     },
     {
       "id": "04900c606129c087d546b9bcf2090c4392092890d4904311a134b8389e88125f",
@@ -266,7 +266,7 @@
       "google": null,
       "ongletsOff": null,
       "ongletsNoms": null,
-      "em": "E1.W3OovjefYht9bCnr.gT7N4In/btF2unG+QptoUqu6Ju+o05am6yeNm3oYxyAT2APT"
+      "em": "E1.Sm2Nc6BKVvWuvf+r.MsDHgA5P5Z7lROn6WKxsc/zbnkWZqEbidJoHrtVeKA0p4aio"
     }
   ],
   "bannis": [],
@@ -288,6 +288,11 @@
   ],
   "googleDesktop": {
     "Mon Planning Pro": {
+      "clientId": "531822941380-j4sjc782i50cldea0jtu8gee0c393mio.apps.googleusercontent.com",
+      "s": "X1.JCA1PH00RCBVNBUWGQMXGw0HJAVkOT82KCQPKGEeEyIoIDs=",
+      "maj": "2026-11-30"
+    },
+    "COVO Pro": {
       "clientId": "531822941380-j4sjc782i50cldea0jtu8gee0c393mio.apps.googleusercontent.com",
       "s": "X1.JCA1PH00RCBVNBUWGQMXGw0HJAVkOT82KCQPKGEeEyIoIDs=",
       "maj": "2026-11-30"
