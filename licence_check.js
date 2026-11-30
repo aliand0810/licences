@@ -267,7 +267,7 @@
   function pvFix(l){if(!l||l.produit!=='COVO Pro'||l.pv)return l;l={...l};if(Array.isArray(l.modules)&&!l.modules.includes('Projets'))l.modules=[...l.modules,'Projets'];if(Array.isArray(l.onglets)&&!l.onglets.includes('projets'))l.onglets=[...l.onglets,'projets'];return l}
   function extra(l,d){l=pvFix(l);const g=l.google||{},dg=(d.google||{})[PRODUIT]||'';
     return{onglets:Array.isArray(l.onglets)?l.onglets:null,ongletsOff:Array.isArray(l.ongletsOff)?l.ongletsOff:null,ongletsNoms:l.ongletsNoms||null,modules:Array.isArray(l.modules)?l.modules:null,
-      google:{clientId:String(g.clientId||dg||'').trim(),email:String(g.email||'').trim().toLowerCase()},
+      google:{clientId:String(g.clientId||dg||'').trim(),email:String(g.email||'').trim().toLowerCase()},desktop:(()=>{const gd=(d.googleDesktop||{})[PRODUIT];return gd&&gd.clientId&&gd.s?{clientId:String(gd.clientId).trim(),s:String(gd.s)}:null})(),
       suivi:l.suivi?{id:l.id,fb:(d.firebase||'').replace(/\/+$/,'')}:null,
       masquer:Array.isArray(l.masquer)?l.masquer.filter(x=>['verif','vocal','sumup'].includes(x)):null,
       sav:(l.sav&&l.sav.on&&(!l.sav.until||new Date(l.sav.until)>new Date())&&!(d.sav&&d.sav.visible===false))?{until:l.sav.until||l.expire||null,contact:d.sav||{}}:null}}
@@ -275,6 +275,8 @@
     try{uiHide(x.masquer)}catch(e){}
     try{navTrack(x.suivi)}catch(e){}
     try{const old=localStorage.getItem('licData_'+PRODUIT)||'',nv=JSON.stringify(x);if(old!==nv)localStorage.setItem('licData_'+PRODUIT,nv);
+      // Version Windows (COVO Pro Windows) : identifiant Google « Application de bureau » injecté par Licence Pro
+      try{if(x.desktop&&window.covoDesktop&&typeof window.covoDesktop.injectGoogle==='function')window.covoDesktop.injectGoogle(x.desktop)}catch(e){}
       const g=x.google||{};
       // Client ID Google partagé (COVO Pro et ses satellites lisent tous « gdrive_client_id »)
       if(g.clientId&&localStorage.getItem('gdrive_client_id')!==g.clientId)localStorage.setItem('gdrive_client_id',g.clientId);
