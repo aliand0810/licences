@@ -913,6 +913,17 @@ kbd{display:inline-block;padding:2px 7px;border-radius:6px;border:1px solid var(
     </div>
     <div class="card rqP" id="rqPLic">
       <div id="rqNotLic"></div>
+      <style>.ecrBox{border:1px solid color-mix(in srgb,#10b981 45%,transparent);background:color-mix(in srgb,#10b981 7%,transparent);border-radius:16px;padding:14px;margin:10px 0 14px}
+.ecrH{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px}.ecrH small{flex-basis:100%;opacity:.75}
+.ecrPill{padding:2px 10px;border-radius:99px;background:#10b981;color:#fff;font-size:12px;font-weight:800}
+.ecrR{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:13px;background:var(--card,rgba(255,255,255,.04));border:1px solid rgba(127,127,127,.18);margin-top:8px}
+.ecrR.live{box-shadow:0 0 0 2px rgba(16,185,129,.45)}.ecrR .ecrI{font-size:26px;line-height:1}
+.ecrR .ecrB{flex:1;min-width:0}.ecrR .ecrB small{display:block;opacity:.8;margin-top:3px;overflow-wrap:anywhere}
+.ecrR .ecrS{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:6px;white-space:nowrap}
+.ecrR .ecrA{display:flex;flex-direction:column;gap:6px}
+.ecrDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#10b981;margin-right:4px;animation:ecrP 1.4s infinite}@keyframes ecrP{50%{opacity:.25}}
+@media(max-width:600px){.ecrR{flex-wrap:wrap}.ecrR .ecrA{flex-direction:row;width:100%}.ecrR .ecrA button{flex:1}}</style>
+      <div id="ecrList"></div>
       <div class="rqTb"><div class="rqCh" id="rqChLic"></div><input class="rqQ" id="rqQLic" type="search" placeholder="🔎 Nom, e-mail, logiciel…" oninput="RQQ.lic=this.value;renderReq()">
         <span style="display:flex;gap:6px;margin-left:auto"><button class="ghost sm danger" onclick="openRefuse()">🚫 Refuser une demande reçue ailleurs</button><button class="ghost sm" onclick="loadReq().then(()=>toast('↻ Demandes actualisées'))">↻</button></span></div>
       <p class="hint">Les clients font leur demande depuis l'écran de licence de tes logiciels. « Accorder » ouvre la création de licence : à la génération, la clé est envoyée et activée automatiquement sur l'appareil du client.</p>
@@ -1530,7 +1541,7 @@ function updPrev(){const[ic,col]=pm(PROD),m=getMods(),e=expiry(),mail=$('mail').
    ${EDIT?'<div class="pv-r"><span>Clé</span><b>inchangée</b></div>':''}`}
 $('mail').addEventListener('input',updPrev);
 $('mail').addEventListener('change',()=>{if(EDIT)return;const l=LIC.find(x=>x.email===norm($('mail').value)&&x.produit===PROD);if(l)toast('Ce client a déjà une licence '+PROD+' : elle sera mise à jour (même clé)')});
-function newLic(){setSav(null);EDIT=null;KEEP=false;REQP=null;if($('reqBar'))$('reqBar').hidden=true;$('editBar').hidden=true;$('durKeep').hidden=true;$('mail').value='';$('mail').disabled=false;$('gCid').value='';$('gMail').value='';$('durV').value=0;$('durU').value='j';
+function newLic(){setSav(null);EDIT=null;KEEP=false;REQP=null;SCRP=null;if($('reqBar'))$('reqBar').hidden=true;$('editBar').hidden=true;$('durKeep').hidden=true;$('mail').value='';$('mail').disabled=false;$('gCid').value='';$('gMail').value='';$('durV').value=0;$('durU').value='j';
   $('kb').classList.remove('show');pickProd(PROD||prods()[0]);setDev(0);updExp();$('gen').textContent='Générer la licence';closeDrawer();go('new')}
 function editLic(id){const l=LIC.find(x=>x.id===id);if(!l)return;EDIT=id;KEEP=true;closeDrawer();
   $('editBar').hidden=false;$('editTxt').textContent='Modification de '+l.produit+' — '+l.email;$('durKeep').hidden=false;
@@ -1559,7 +1570,7 @@ async function generate(){const mail=norm($('mail').value),prod=PROD,mods=getMod
   if(BAN.includes(mail))return toast('🚫 Adresse bannie — débannis-la d\'abord','ko');
   const b=$('gen'),txt=b.textContent;b.classList.add('load');b.textContent='Enregistrement…';
   try{const e=expiry(),r=await saveLic({mail,prod,mods,maxDev:DEVN,expire:e?e.toISOString():null,tabs:getTabs(),google:getGoogle(),sav:getSav()});
-    $('kb').classList.remove('show');void $('kb').offsetWidth;$('kb').classList.add('show');reveal(r.key);if(REQP)injectReq(r.key);
+    $('kb').classList.remove('show');void $('kb').offsetWidth;$('kb').classList.add('show');reveal(r.key);if(REQP)injectReq(r.key);if(SCRP)injectScr(r.key);
     toast(r.updated?'✔ Licence mise à jour':'✔ Licence créée et sauvegardée');if(navigator.vibrate)navigator.vibrate(30);$('kb').scrollIntoView({behavior:'smooth',block:'center'});if(EDIT){EDIT=null;$('editBar').hidden=true;$('durKeep').hidden=true;$('mail').disabled=false;KEEP=false}
   }catch(e){toast(e.message,'ko')}
   b.classList.remove('load');b.textContent=EDIT?txt:'Générer la licence'}
@@ -1688,10 +1699,54 @@ function delAppAdm(){if(!UNLOCKED)return showLock();const p=$('acProd').value;co
 let REQ=[],REQP=null,REQ_ERR='';
 async function loadReq(){REQ_ERR='';
   try{const t=await fbTok();const r=await fetch(`${FB()}/requests.json?auth=${t}&t=${Date.now()}`);
+    loadEcr();
     if(r.status===401)throw new Error('Règles Firebase à republier (nœud « requests »)');if(!r.ok)throw new Error('Firebase '+r.status);
     const j=await r.json()||{};REQ=Object.entries(j).map(([rid,v])=>({rid,...v})).filter(r=>!(r.produit==='Annonces'&&(r.type==='compte'||r.type==='mdp'||r.type==='pro'))).sort((a,b)=>(a.statut==='attente'?0:1)-(b.statut==='attente'?0:1)||b.t-a.t)}
   catch(e){REQ_ERR=e.message}
   renderReq()}
+
+// ── 🖥️ Écrans de licence ouverts chez les clients — en direct, activation à distance sans manipulation du client ──
+let ECR=[],SCRP=null,ECR_ERR='',ECR_SEEN=null;
+const ecrLive=e=>e.etat==='ouvert'&&Date.now()-(+e.t||0)<75000;
+const ECRK={cle:'🔑 Écran « saisie de la clé »',demande:'📨 Formulaire de demande',inscription:'🆕 Écran d\'inscription',attente:'⏳ Demande envoyée, en attente',refus:'⚠️ Installation bloquée',autre:'🔒 Écran de licence'};
+const ecrWho=e=>e.i_shop||e.i_soc||e.nom||e.mail||e.i_mail||e.i_gmail||e.i_user||'Client non identifié';
+async function loadEcr(){if(!(C().fbMail&&C().fbPass))return;
+  try{const t=await fbTok();const r=await fetch(`${FB()}/ecrans.json?auth=${t}&t=${Date.now()}`);
+    if(r.status===401)throw new Error('Republie les règles Firebase (Réglages → 📜 Règles Firebase) pour activer les écrans en direct');if(!r.ok)throw new Error('Firebase '+r.status);
+    const j=await r.json()||{};ECR=Object.entries(j).filter(([w,v])=>v&&typeof v==='object'&&v.t).map(([w,v])=>({w,...v})).sort((a,b)=>ecrLive(b)-ecrLive(a)||b.t-a.t);ECR_ERR=''}
+  catch(e){ECR_ERR=e.message}
+  const live=ECR.filter(ecrLive);
+  if(ECR_SEEN){const nw=live.filter(e=>!ECR_SEEN.has(e.w));if(nw.length){toast(`🖥️ ${ecrWho(nw[0])} a ouvert l'écran de licence ${nw[0].produit}${nw.length>1?' (+'+(nw.length-1)+')':''}`);try{const a=new AudioContext(),o=a.createOscillator(),g=a.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+.18)}catch(e){}}}
+  ECR_SEEN=new Set(live.map(e=>e.w));renderEcr();try{rqHead()}catch(e){}}
+function renderEcr(){const el=$('ecrList');if(!el)return;const now=Date.now();
+  const L=ECR.filter(e=>e.etat==='ouvert'||e.etat==='echec'?now-e.t<7*864e5:now-e.t<864e5),n=L.filter(ecrLive).length;
+  if(ECR_ERR){el.innerHTML=`<div class="rqN"><span class="rqNi">🖥️</span><div><b>Écrans en direct indisponibles</b><small>${esc(ECR_ERR)}</small></div></div>`;return}
+  if(!L.length){el.innerHTML='';return}
+  el.innerHTML=`<div class="ecrBox"><div class="ecrH"><b>🖥️ Écrans de licence ouverts chez tes clients</b><span class="ecrPill">${n} en direct</span><button class="ghost sm" style="margin-left:auto" onclick="loadEcr().then(()=>toast('↻ Écrans actualisés'))">↻</button>
+    <small>Le logiciel est ouvert sur l'écran de licence (même sans demande envoyée). « ⚡ Activer à distance » : la licence s'installe et l'écran se débloque tout seul en ~10 s, sans manipulation du client.</small></div>`+
+  L.map(e=>{const[ic]=pm(e.produit),on=ecrLive(e),who=ecrWho(e),Lx=e.mail&&LIC.find(l=>l.email===norm(e.mail)&&l.produit===e.produit);
+    const st=e.etat==='activee'?['✅ Activée à distance','#10b981']:e.etat==='echec'?['⚠️ Échec','#f59e0b']:e.etat==='ferme'?['⚪ Fermé','#94a3b8']:on?['<span class="ecrDot"></span>En ligne','#10b981']:['🟠 Plus de signal','#f59e0b'];
+    const ln=[`${esc(ECRK[e.ecran]||ECRK.autre)} · ${esc(e.produit)}${e.module?' · '+esc(e.module):''}`,
+      [e.mail?'✉️ '+esc(e.mail):'',e.i_gmail&&e.i_gmail!==e.mail?'🔗 Google : '+esc(e.i_gmail):'',e.i_tel?'📞 '+esc(e.i_tel):'',e.i_user?'👤 '+esc(e.i_user):'',e.i_siret?'SIRET '+esc(e.i_siret):''].filter(Boolean).join(' · '),
+      e.i_adr?'📍 '+esc(e.i_adr):'',
+      [e.ip?'🌐 '+esc(e.ip):'',e.loc?esc(e.loc):'',e.ua?(u=>u.ic+' '+esc(u.txt))(shortUA(e.ua)):'',e.tz?'🕒 '+esc(e.tz):''].filter(Boolean).join(' · '),
+      `👁 Vu ${ago(e.t)}${e.debut?' · ouvert '+ago(e.debut):''}${Lx?(st=>` · <span style="color:${st==='active'?'#10b981':'#f59e0b'}">licence existante (${st})</span>`)(Lx.actif===false?'désactivée':Lx.expire&&new Date(Lx.expire)<new Date()?'expirée':'active'):''}`,
+      e.etat==='echec'&&e.err?`<span style="color:#f59e0b">❗ ${esc(e.err)}</span>`:e.msg?`<span style="color:#fda4af">Message affiché : ${esc(e.msg)}</span>`:''].filter(Boolean).map(x=>`<small>${x}</small>`).join('');
+    return `<div class="ecrR${on?' live':''}"><div class="ecrI">${ic}</div><div class="ecrB"><b>${esc(who)}</b><span class="ecrS" style="background:${st[1]}22;color:${st[1]}">${st[0]}</span>${ln}</div>
+      <div class="ecrA">${e.etat!=='activee'?`<button class="btn sm" onclick="ecrAct('${e.w}')">⚡ Activer à distance</button>`:''}<button class="ghost sm" onclick="ecrDel('${e.w}')">🗑 Retirer</button></div></div>`}).join('')+'</div>'}
+function ecrAct(w){const e=ECR.find(x=>x.w===w);if(!e)return;const who=ecrWho(e);
+  const p=prompt(`⚡ Activer ${e.produit} à distance sur l'écran de « ${who} » ?\n\nE-mail du client pour la licence :`,norm(e.mail||e.i_mail||e.i_gmail||''));if(p===null)return;
+  const m=norm(p);if(!/^\S+@\S+\.\S+$/.test(m))return toast('E-mail invalide','ko');if(BAN.includes(m))return toast('🚫 Adresse bannie — débannis-la d\'abord','ko');
+  const L=LIC.find(l=>l.email===m&&l.produit===e.produit);
+  if(L)editLic(L.id);else{newLic();$('mail').value=m;if(prods().includes(e.produit))pickProd(e.produit);else{PROD=e.produit;renderTiles()}}
+  SCRP={w,mail:m};$('reqBar').hidden=false;
+  $('reqTxt').innerHTML=`⚡ Activation à distance — <b>${esc(who)}</b> (${esc(e.produit)}) : ${L?'sa licence existe déjà : vérifie-la (durée, appareils, réactivée) puis « Enregistrer »':'choisis la durée et le nombre d\'appareils, puis « Générer »'}. L'écran du client se débloquera tout seul en ~10 s.`;
+  try{updExp&&updExp()}catch(x){}toast('Configure la licence puis valide')}
+async function injectScr(key){const o=SCRP;SCRP=null;$('reqBar').hidden=true;if(!o)return;const mail=norm($('mail').value)||o.mail;
+  try{await fbPut('ecrans/'+o.w+'/grant',{mail,key,t:Date.now()});toast('📲 Licence envoyée — l\'écran du client se débloque tout seul en ~10 s');[12e3,25e3,45e3].forEach(d=>setTimeout(loadEcr,d))}
+  catch(e){toast('Licence enregistrée mais envoi à l\'écran impossible : '+e.message,'ko')}}
+async function ecrDel(w){if(!confirm('Retirer cet écran de la liste ?\n(il réapparaîtra si le logiciel affiche à nouveau l\'écran de licence)'))return;try{await fbPut('ecrans/'+w,null);ECR=ECR.filter(x=>x.w!==w);renderEcr();rqHead()}catch(e){toast(e.message,'ko')}}
+setInterval(()=>{if(document.visibilityState==='visible'&&SVAULT)loadEcr()},20000);
 // ── Demandes : deux angles (licence / SAV), notification en tête, filtres et recherche ──
 let RQANG=(()=>{try{return localStorage.getItem('rqAng')||''}catch(e){return''}})(),RQF={lic:'attente',sav:'new'},RQQ={lic:'',sav:''};
 const supNew=x=>x.statut!=='traite'&&(supUnread(x)>0||x.statut==='nouveau');
@@ -1704,8 +1759,8 @@ function rqHead(){const nl=REQ.filter(r=>r.statut==='attente').length,ns=SUP.fil
   document.querySelectorAll('.rqAng').forEach(b=>b.classList.toggle('on',b.dataset.a===RQANG));
   if($('rqPLic'))$('rqPLic').classList.toggle('on',RQANG==='lic');if($('rqPSav'))$('rqPSav').classList.toggle('on',RQANG==='sav');
   const set=(id,v,z)=>{const e=$(id);if(e){e.textContent=v;e.classList.toggle('z',!!z)}};
-  set('rqAnLic',nl||'✓',!nl);set('rqAnSav',ns||'✓',!ns);
-  if($('rqAsLic'))$('rqAsLic').textContent=nl?`${nl} nouvelle${plur(nl,'','s')} demande${plur(nl,'','s')} à traiter`:`${REQ.length} demande${plur(REQ.length,'','s')} · tout est traité`;
+  const ne=ECR.filter(ecrLive).length;set('rqAnLic',(nl+ne)||'✓',!(nl+ne));set('rqAnSav',ns||'✓',!ns);
+  if($('rqAsLic'))$('rqAsLic').textContent=(ne?`🖥️ ${ne} écran${plur(ne,'','s')} en direct · `:'')+(nl?`${nl} nouvelle${plur(nl,'','s')} demande${plur(nl,'','s')} à traiter`:`${REQ.length} demande${plur(REQ.length,'','s')} · tout est traité`);
   if($('rqAsSav'))$('rqAsSav').textContent=ns?`${ns} nouvelle${plur(ns,'','s')} demande${plur(ns,'','s')}${nm?` · ${nm} message${plur(nm,'','s')} non lu${plur(nm,'','s')}`:''}`:`${SUP.filter(x=>x.statut!=='traite').length} en cours · rien de nouveau`;
   const ins=REQ.filter(r=>r.statut==='attente'&&r.type==='inscription').length,acc=REQ.filter(r=>r.statut==='attente'&&r.onglet).length;
   if($('rqNotLic'))$('rqNotLic').innerHTML=nl?`<div class="rqN new"><span class="rqNi">🔔</span><div style="flex:1"><b>Demande de licence : tu as ${nl} nouvelle${plur(nl,'','s')} demande${plur(nl,'','s')}</b><small>${[nl-ins-acc>0?`${nl-ins-acc} licence${plur(nl-ins-acc,'','s')}`:'',ins?`${ins} inscription${plur(ins,'','s')}`:'',acc?`${acc} accès onglet`:''].filter(Boolean).join(' · ')} — à accorder ou refuser ci-dessous.</small></div>${RQF.lic!=='attente'?`<button class="btn sm" onclick="RQF.lic='attente';renderReq()">Voir</button>`:''}</div>`
@@ -1740,7 +1795,7 @@ function grantReq(rid){const r=REQ.find(x=>x.rid===rid);if(!r)return;
   $('mail').value=norm(r.email);if(prods().includes(r.produit))pickProd(r.produit);else{PROD=r.produit;renderTiles()}
   $('reqBar').hidden=false;$('reqTxt').innerHTML=r.type==='inscription'?`🆕 Inscription de <b>${esc(r.nom||r.email)}</b> (identifiant <b>${esc(r.ident||'')}</b>) — choisis la durée et le nombre d'appareils, puis « Générer » : la licence sera <b>injectée</b> et son <b>compte activé</b> automatiquement.`:`📨 Demande de <b>${esc(r.nom||r.email)}</b> — choisis la durée et le nombre d'appareils, puis « Générer » : la licence sera <b>injectée automatiquement</b> sur son appareil.`;
   updExp&&updExp();toast('Configure la licence puis génère-la')}
-function cancelReqGrant(){REQP=null;$('reqBar').hidden=true}
+function cancelReqGrant(){REQP=null;SCRP=null;$('reqBar').hidden=true}
 async function injectReq(key){const rid=REQP;REQP=null;$('reqBar').hidden=true;const r=REQ.find(x=>x.rid===rid);if(!r)return;
   try{const{rid:_,...v}=r;const nv={...v,email:norm($('mail').value)||v.email,produit:PROD,statut:'accordee',cle:key,traite:Date.now()};
     if(r.type==='inscription'){try{await appActiver(nv);nv.compte='actif'}catch(e){toast('Licence injectée. Compte : '+e.message+' — il sera activé à la prochaine ouverture du logiciel par l\'admin','ko')}}

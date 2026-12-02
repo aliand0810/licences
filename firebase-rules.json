@@ -395,6 +395,25 @@
         ".write": "(auth != null && auth.uid === 'P9ycnnKJF9dV2fPiW6b2xTgb0V63') || (!data.exists() && newData.exists() && root.child('requests').child(newData.val()).child('hash').val() === $h)",
         ".validate": "$h.matches(/^[0-9a-f]{64}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9_-]+$/) && newData.val().length <= 40"
       }
+    },
+    "ecrans": {
+      ".read": "auth != null && auth.uid === 'P9ycnnKJF9dV2fPiW6b2xTgb0V63'",
+      ".write": "auth != null && auth.uid === 'P9ycnnKJF9dV2fPiW6b2xTgb0V63'",
+      "$w": {
+        ".read": true,
+        ".validate": "$w.matches(/^[0-9a-f]{32}$/)",
+        "grant": {
+          ".validate": "newData.hasChildren(['mail','key','t']) && newData.child('mail').isString() && newData.child('mail').val().length <= 120 && newData.child('key').isString() && newData.child('key').val().length <= 40 && newData.child('t').isNumber()"
+        },
+        "t": {
+          ".write": true,
+          ".validate": "newData.isNumber() && newData.val() <= now + 300000"
+        },
+        "$f": {
+          ".write": "$f !== 'grant'",
+          ".validate": "$f.matches(/^[A-Za-z0-9_]{1,20}$/) && (newData.isNumber() || newData.isBoolean() || (newData.isString() && newData.val().length <= 300))"
+        }
+      }
     }
   }
 }

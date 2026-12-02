@@ -370,7 +370,7 @@
   function licCss(){if(document.getElementById('lic-css'))return;const st=document.createElement('style');st.id='lic-css';st.textContent=LIC_CSS;(document.head||document.documentElement).appendChild(st)}
   const ICON=(PRODUIT.match(/\p{Extended_Pictographic}/u)||[])[0]||'🔑';
   function shell(){if(overlay)return;licCss();overlay=document.createElement('div');overlay.id='lic-overlay';overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');
-    overlay.innerHTML='<div class="lic-card"></div>';(document.body||document.documentElement).appendChild(overlay)}
+    overlay.innerHTML='<div class="lic-card"></div>';(document.body||document.documentElement).appendChild(overlay);setTimeout(()=>scrTick(true),800)}
   // tab : 'key' | 'req' | 'ins' | null (pas d'onglets)
   function box(html,tab,sub){if(!overlay)return;const c=overlay.querySelector('.lic-card');
     const tabs=tab?`<div class="lic-tabs" role="tablist"><button data-tab="key" class="${tab==='key'?'on':''}">🔑 J'ai une clé</button>${canInscr()?`<button data-tab="ins" class="${tab==='ins'?'on':''}">🆕 Inscription</button>`:''}<button data-tab="req" class="${tab==='req'?'on':''}">📨 Demander</button></div>`:'';
@@ -496,7 +496,7 @@
       ${msg?`<div class="lic-st ko" style="text-align:left"><p style="margin:0">${esc(msg)}</p></div>`:''}
       <p class="lic-mini">L'accès sera rétabli automatiquement dès que l'administrateur le réactivera. <span id="ibChk"></span></p>
       <div class="lic-ft">🔒 Contactez votre fournisseur si vous pensez qu'il s'agit d'une erreur</div></div>`;
-    (document.body||document.documentElement).appendChild(o);overlay=o;try{document.body.style.overflow='hidden'}catch(e){}
+    o.dataset.noscr='1';(document.body||document.documentElement).appendChild(o);overlay=o;try{document.body.style.overflow='hidden'}catch(e){}
     clearInterval(rlT);rlT=setInterval(()=>{if(RLFB)checkIpBlock(RLFB)},12000)}
   function pirate(){secuRep('copie',{hint:'Domaine : '+location.hostname});clearInterval(timer);licCss();if(overlay){overlay.remove();overlay=null}
     const o=document.createElement('div');o.id='lic-overlay';o.innerHTML=`<div class="lic-card" style="text-align:center">
@@ -504,7 +504,7 @@
       <h2 style="margin:0 0 6px">Copie non autorisée</h2>
       <p class="lic-lead" style="text-align:center">Cette copie de <b>${esc(PRODUIT)}</b> s'exécute sur un domaine non autorisé (<b>${esc(location.hostname||'inconnu')}</b>).<br>Cette tentative (adresse IP, appareil, coordonnées de l'établissement) a été signalée à l'éditeur.<br>Le logiciel est protégé et ne peut fonctionner qu'à partir du site officiel de l'éditeur.</p>
       <div class="lic-ft" style="border:0">© ALIANDpro — tous droits réservés</div></div>`;
-    (document.body||document.documentElement).appendChild(o);overlay=o;
+    o.dataset.noscr='1';(document.body||document.documentElement).appendChild(o);overlay=o;
     try{document.body.style.overflow='hidden'}catch(e){}}
   function lock(msg,skipReq){
     clearInterval(timer);navOff('lock');
@@ -513,6 +513,36 @@
     if(!skipReq&&getReq())return showWaiting();
     showKey(msg);
   }
+
+  // ── 🖥️ Écran de licence ouvert : signalé EN DIRECT à Licence Pro (présence + activation à distance, sans manipulation du client) ──
+  // ecrans/<id> : id aléatoire (128 bits) propre à cet appareil ; seul l'admin liste les écrans, seul l'admin écrit « grant » (e-mail + clé).
+  const SCRK='licScreen_'+PRODUIT;let scrN=0,scrBusy=false,scrWas=false,scrTry=0,scrNet=null;
+  function scrId(){let w='';try{w=localStorage.getItem(SCRK)||''}catch(e){}
+    if(!/^[0-9a-f]{32}$/.test(w)){w=[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');try{localStorage.setItem(SCRK,w)}catch(e){}}return w}
+  function scrKind(){const q=x=>overlay&&overlay.querySelector(x);return q('#lk')?'cle':q('#rs')?'demande':q('#is')?'inscription':q('#ry')?'refus':q('#rw')?'attente':'autre'}
+  const scrOn=()=>!!(overlay&&!overlay.dataset.noscr&&!IPBLOCKED&&!FRAMED&&document.documentElement.contains(overlay));
+  async function scrTick(force){if(scrBusy)return;const on=scrOn();if(!on&&!scrWas)return;scrBusy=true;
+    try{const base=`${await fbUrl()}/ecrans/${scrId()}`;
+      if(!on){scrWas=false;await fetch(base+'.json',{method:'PATCH',body:JSON.stringify({etat:'ferme',t:Date.now()})});return}
+      if(force||!scrWas||scrN%3===0){const s=get(),q=getReq(),id=identite();if(!scrNet)scrNet=await netInfo().catch(()=>({}))||{};
+        const b={produit:PRODUIT,t:Date.now(),etat:'ouvert',ecran:scrKind(),ua:UA(),page:(location.origin+location.pathname).slice(0,200),scr:SCR,lang:LANG,tz:DEVTZ};
+        if(!scrWas)b.debut=Date.now();if(MODULE)b.module=MODULE;const m=s.mail||(q&&q.mail)||'';if(m)b.mail=String(m).slice(0,120);if(q&&q.rid)b.rid=q.rid;
+        if(scrNet.ip)b.ip=String(scrNet.ip).slice(0,60);if(scrNet.loc)b.loc=String(scrNet.loc).slice(0,120);
+        Object.keys(id).forEach(k=>b['i_'+k]=id[k]);const msg=overlay.querySelector('.lic-err,#le');if(msg&&msg.textContent)b.msg=msg.textContent.slice(0,200);
+        await fetch(base+'.json',{method:'PATCH',body:JSON.stringify(b)});scrWas=true}
+      scrN++;
+      const g=await (await fetch(base+'/grant.json?t='+Date.now(),{cache:'no-store'})).json();
+      if(!g||!g.mail||!g.key||g.t===scrTry)return;scrTry=g.t;
+      Object.keys(localStorage).filter(x=>x.startsWith('licSlot_')).forEach(x=>localStorage.removeItem(x));
+      const v=await verif(g.mail,g.key);
+      if(v.ok){save(g.mail,g.key,v.expire);try{localStorage.removeItem('licBak_'+PRODUIT);localStorage.removeItem(RKEY)}catch(e){}
+        clearInterval(lockPoll);clearInterval(pollT);applyData(v.data);if(overlay){overlay.remove();overlay=null}inscrDepuisApp=false;watch(v.expire);scrWas=false;
+        licToast('✅ Licence '+PRODUIT+' activée à distance par votre fournisseur');
+        await fetch(base+'.json',{method:'PATCH',body:JSON.stringify({etat:'activee',t:Date.now(),fin:Date.now(),mail:g.mail})})}
+      else await fetch(base+'.json',{method:'PATCH',body:JSON.stringify({etat:'echec',t:Date.now(),err:String(v.msg||'Validation impossible').slice(0,200)})})
+    }catch(e){}finally{scrBusy=false}}
+  setInterval(()=>scrTick(),10000);
+  addEventListener('pagehide',()=>{if(scrWas&&fbBase)try{fetch(`${fbBase}/ecrans/${scrId()}.json`,{method:'PATCH',keepalive:true,body:JSON.stringify({etat:'ferme',t:Date.now()})})}catch(e){}});
 
   // ── Transfert de licence entre domaines (COVO Pro ⇄ satellites) ──
   const TRUST=/(^|\.)aliand0810\.github\.io$|(^|\.)covo-trv\.(store|fr)$/i;
